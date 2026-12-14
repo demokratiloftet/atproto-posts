@@ -1,5 +1,5 @@
 {
-  "name": "atproto-source-bridge",
+  "name": "atproto-posts-workspace",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
-    "build": "tsc --build",
+    "build": "tsc -p packages/posts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "check": "pnpm run format:check",
@@ -19,7 +19,9 @@
   },
   "devDependencies": {
     "@types/node": "24.19.1",
-    "prettier": "3.10.0",
+    "@types/react": "19.3.3",
+    "prettier": "3.10.1",
+    "react": "19.3.1",
     "typescript": "7.0.2"
   },
   "packageManager": "pnpm@11.8.0"

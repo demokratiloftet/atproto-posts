@@ -1,12 +1,13 @@
-# atproto-source-bridge
+# atproto-posts
 
 Instructions for AI agents and human contributors working in this repository.
 
 ## Scope
 
-- Own reusable external-source ingestion framework code here.
-- Keep app UI, business decisions and deployment in consuming apps or other repos.
-- Do not add volleyball, school, church or any domain-specific logic to this library — that belongs in the consuming app.
+- Own the posts primitive here: lexicon, type guards, read helpers, React hook.
+- Posts are authored text (and optionally an image) with no social interactions — no likes, reposts or reply records live in this package.
+- Keep app UI, routing and copy out. If you catch yourself writing volleyball, school or church logic, stop and move it to the consuming app.
+- Static facts belong in [atproto-info](../atproto-info/), not here. If it is not _authored at a point in time_, it is not a post.
 
 ## Git and release
 
@@ -22,6 +23,7 @@ Instructions for AI agents and human contributors working in this repository.
 - Prettier for format (`pnpm run format:check` in CI).
 - Minimal API surface — expose only what consumers need.
 - No `any` without a comment explaining why.
+- Shared code must not import from `server/` or `client/`. `server/` and `client/` must not import from each other.
 
 ## Testing
 
@@ -32,7 +34,7 @@ Instructions for AI agents and human contributors working in this repository.
 ## Security
 
 - Never commit secrets, credentials, private keys or personal data.
-- Environment files, signing keys and databases stay out of Git and Docker build contexts.
+- Environment files, signing keys and databases stay out of Git.
 - CI runs `.github/scripts/scan-secrets.sh` on every push — scans full Git history.
 - Report suspected vulnerabilities per [SECURITY.md](SECURITY.md).
 
@@ -40,9 +42,10 @@ Instructions for AI agents and human contributors working in this repository.
 
 - Login / sessions → `atproto-identity`
 - PDS transport → `atproto-client`
-- Signed statements → `atproto-attestations`
+- Signed statements (claims about accounts) → `atproto-attestations`
+- Role checks (`hasRole`) → `atproto-roles-client`
 - Group policies → `atproto-groups`
-- App UX → consuming app
+- App UX → the consuming app
 - Deployment → `server-infrastructure`
 
 ## When in doubt
