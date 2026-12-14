@@ -9,7 +9,7 @@ Backing primitive for noticeboards, announcement feeds and author channels in ci
 | Import                 | Runs                | Contains                                                                                        |
 | ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
 | `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `resolveBlobUrl` |
-| `atproto-posts/server` | server              | `listPosts` (read) and `publishPost` (write, with blob upload)                                  |
+| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos` (multi-author merge), and `publishPost`                       |
 | `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                            |
 
 In the source these are `packages/posts/shared/`, `server/` and `client/`. Shared code must not import from `server/` or `client/`, and `server/` and `client/` must not import from each other. That keeps React out of the server and server-only code out of the browser.
@@ -75,6 +75,22 @@ const { uri, cid } = await publishPost(client, {
 
 `publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. It does not sign or manage sessions — the client is expected to carry the author's authentication. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
 
+## Reading from many repos
+
+A single feed often shows posts from several authors (coaches, dietitians, physiotherapists). `listPostsFromRepos` fetches each repo in parallel, merges the results and sorts them chronologically:
+
+```ts
+import { listPostsFromRepos } from "atproto-posts/server";
+
+const { posts, cursors, errors } = await listPostsFromRepos(client, {
+  repos: approvedRoleModels,
+  context: "knowledge-base",
+  cursors: previousCursors, // from the last call, keyed by repo
+});
+```
+
+Each repo's PDS can fail independently — `listPostsFromRepos` reports failures in `errors` and still returns posts from the repos that succeeded. One missing author does not break the feed. The returned `cursors` map carries a page cursor only for repos that may have more records; pass it back to continue.
+
 ## Rendering images
 
 Images are stored as PDS blobs. Build a URL the browser can render with `resolveBlobUrl`:
@@ -93,7 +109,7 @@ The returned URL points at `com.atproto.sync.getBlob` on the author's PDS. Allow
 
 - **No likes, reposts or reply records.** Posts are authored content, not conversations.
 - **No moderation labels.** During the pilot, moderation happens via role-gated authorship — only verified role models write to the collection. Apps enforce this via `atproto-roles-client` (or an injected `hasRole` until that exists).
-- **No feed generator.** Apps decide what to show; `listPosts` returns one page from one repo. For multi-repo feeds, call once per repo and merge client-side.
+- **No feed generator.** Apps decide what to show. `listPosts` returns one page from one repo; `listPostsFromRepos` merges several, but neither implements algorithmic ranking.
 
 ## Related
 
