@@ -47,6 +47,10 @@ test("rejects records missing text", () => {
   assert.equal(parsePost(rest), undefined);
 });
 
+test("rejects records with empty text", () => {
+  assert.equal(parsePost({ ...validRecord, text: "" }), undefined);
+});
+
 test("rejects records missing context", () => {
   const { context: _context, ...rest } = validRecord;
   assert.equal(parsePost(rest), undefined);

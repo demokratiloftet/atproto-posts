@@ -13,6 +13,7 @@
           "text": {
             "type": "string",
             "description": "The body of the post.",
+            "minLength": 1,
             "maxGraphemes": 1000,
             "maxLength": 3000
           },

@@ -91,7 +91,7 @@ export function parsePost(value: unknown): PostRecord | undefined {
   const v = value as Record<string, unknown>;
 
   if (v.$type !== POST_COLLECTION) return undefined;
-  if (typeof v.text !== "string") return undefined;
+  if (typeof v.text !== "string" || v.text.length === 0) return undefined;
   if (typeof v.context !== "string") return undefined;
   if (typeof v.createdAt !== "string") return undefined;
 
