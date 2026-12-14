@@ -1,4 +1,4 @@
-import type { BlobRef } from "./types.ts";
+import { isBlobRef, type BlobRef } from "./types.ts";
 
 /**
  * Collection the profile record lives in. Defaults to Bluesky's
@@ -30,24 +30,11 @@ export type Profile = {
   value: ProfileRecord;
 };
 
-function isBlobRef(value: unknown): value is BlobRef {
-  if (value === null || typeof value !== "object") return false;
-  const v = value as Record<string, unknown>;
-  const ref = v.ref;
-  if (ref === null || typeof ref !== "object") return false;
-  return (
-    v.$type === "blob" &&
-    typeof (ref as { $link?: unknown }).$link === "string" &&
-    typeof v.mimeType === "string" &&
-    typeof v.size === "number"
-  );
-}
-
 /**
  * Parse an untrusted record value into a `ProfileRecord`. Optional fields
- * with invalid shapes are dropped; a record with no recognised fields
- * returns an empty object rather than `undefined`, since the profile record
- * is itself optional in the lexicon.
+ * with invalid or empty-string values are dropped; a record with no
+ * recognised fields returns an empty object rather than `undefined`, since
+ * the profile record is itself optional in the lexicon.
  */
 export function parseProfile(value: unknown): ProfileRecord | undefined {
   if (value === null || typeof value !== "object") return undefined;
@@ -57,7 +44,7 @@ export function parseProfile(value: unknown): ProfileRecord | undefined {
   if (typeof v.displayName === "string" && v.displayName.length > 0) {
     parsed.displayName = v.displayName;
   }
-  if (typeof v.description === "string") {
+  if (typeof v.description === "string" && v.description.length > 0) {
     parsed.description = v.description;
   }
   if (isBlobRef(v.avatar)) {

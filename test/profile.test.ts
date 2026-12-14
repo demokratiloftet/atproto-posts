@@ -61,6 +61,12 @@ test("parseProfile drops empty displayName", () => {
   assert.equal(parsed?.description, "en ting");
 });
 
+test("parseProfile drops empty description", () => {
+  const parsed = parseProfile({ displayName: "Ingrid", description: "" });
+  assert.equal(parsed?.displayName, "Ingrid");
+  assert.equal(parsed?.description, undefined);
+});
+
 test("parseProfile drops invalid avatar but keeps the rest", () => {
   const parsed = parseProfile({
     displayName: "Ingrid",
