@@ -9,7 +9,7 @@ Backing primitive for noticeboards, announcement feeds and author channels in ci
 | Import                 | Runs                | Contains                                                                      |
 | ---------------------- | ------------------- | ----------------------------------------------------------------------------- |
 | `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost` |
-| `atproto-posts/server` | server              | `listPosts(client, options)` — read one page from a repo                      |
+| `atproto-posts/server` | server              | `listPosts` (read) and `publishPost` (write, with blob upload)                |
 | `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                          |
 
 In the source these are `packages/posts/shared/`, `server/` and `client/`. Shared code must not import from `server/` or `client/`, and `server/` and `client/` must not import from each other. That keeps React out of the server and server-only code out of the browser.
@@ -55,12 +55,32 @@ A post with an image attaches a blob reference and alt text:
 
 The collection name `no.demokratiloftet.post.message` is a placeholder until the project decides its Lexicon root. See `packages/posts/lexicons/` for the JSON schema.
 
+## Publishing
+
+```ts
+import { publishPost } from "atproto-posts/server";
+
+const { uri, cid } = await publishPost(client, {
+  repo: userDid,
+  text: "Restitusjon starter før du dusjer…",
+  context: "knowledge-base",
+  audience: ["spiller", "trener"],
+  image: {
+    bytes: await file.arrayBuffer().then((b) => new Uint8Array(b)),
+    mimeType: "image/jpeg",
+    alt: "Frukt på et bord.",
+  },
+});
+```
+
+`publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. It does not sign or manage sessions — the client is expected to carry the author's authentication. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
+
 ## What's not here
 
 - **No likes, reposts or reply records.** Posts are authored content, not conversations.
 - **No moderation labels.** During the pilot, moderation happens via role-gated authorship — only verified role models write to the collection. Apps enforce this via `atproto-roles-client` (or an injected `hasRole` until that exists).
 - **No feed generator.** Apps decide what to show; `listPosts` returns one page from one repo. For multi-repo feeds, call once per repo and merge client-side.
-- **No publish helper yet.** Writing posts (including blob upload) lands in a follow-up change. Apps that need to publish today call the AT Protocol `createRecord` RPC directly against the collection constant exported here.
+- **No blob URL resolver yet.** The lexicon stores image blobs, but turning a blob ref into a URL the browser can render is an app-side concern until the resolver lands (LOFT-174).
 
 ## Related
 
