@@ -4,3 +4,4 @@ export * from "./shared/collection.ts";
 export * from "./shared/types.ts";
 export * from "./shared/visibility.ts";
 export * from "./shared/sort.ts";
+export * from "./shared/blob.ts";

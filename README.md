@@ -6,11 +6,11 @@ Backing primitive for noticeboards, announcement feeds and author channels in ci
 
 ## Entry points
 
-| Import                 | Runs                | Contains                                                                      |
-| ---------------------- | ------------------- | ----------------------------------------------------------------------------- |
-| `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost` |
-| `atproto-posts/server` | server              | `listPosts` (read) and `publishPost` (write, with blob upload)                |
-| `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                          |
+| Import                 | Runs                | Contains                                                                                        |
+| ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `resolveBlobUrl` |
+| `atproto-posts/server` | server              | `listPosts` (read) and `publishPost` (write, with blob upload)                                  |
+| `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                            |
 
 In the source these are `packages/posts/shared/`, `server/` and `client/`. Shared code must not import from `server/` or `client/`, and `server/` and `client/` must not import from each other. That keeps React out of the server and server-only code out of the browser.
 
@@ -75,12 +75,25 @@ const { uri, cid } = await publishPost(client, {
 
 `publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. It does not sign or manage sessions — the client is expected to carry the author's authentication. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
 
+## Rendering images
+
+Images are stored as PDS blobs. Build a URL the browser can render with `resolveBlobUrl`:
+
+```ts
+import { resolveBlobUrl } from "atproto-posts";
+
+const src = post.value.image
+  ? resolveBlobUrl({ pdsUrl, did: post.author, blob: post.value.image.blob })
+  : undefined;
+```
+
+The returned URL points at `com.atproto.sync.getBlob` on the author's PDS. Allow that PDS origin in your Content-Security-Policy `img-src` before rendering. The helper returns `undefined` for malformed inputs (unparseable `pdsUrl`, non-DID author, empty CID), so consumers can fall back without a runtime throw.
+
 ## What's not here
 
 - **No likes, reposts or reply records.** Posts are authored content, not conversations.
 - **No moderation labels.** During the pilot, moderation happens via role-gated authorship — only verified role models write to the collection. Apps enforce this via `atproto-roles-client` (or an injected `hasRole` until that exists).
 - **No feed generator.** Apps decide what to show; `listPosts` returns one page from one repo. For multi-repo feeds, call once per repo and merge client-side.
-- **No blob URL resolver yet.** The lexicon stores image blobs, but turning a blob ref into a URL the browser can render is an app-side concern until the resolver lands (LOFT-174).
 
 ## Related
 
