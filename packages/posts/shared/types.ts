@@ -55,7 +55,12 @@ export type Post = {
   value: PostRecord;
 };
 
-function isBlobRef(value: unknown): value is BlobRef {
+/**
+ * Type guard for `BlobRef`. Exported so consumers parsing their own records
+ * (e.g. profile avatars, other image-bearing lexicons) can reuse it without
+ * reimplementing the shape check.
+ */
+export function isBlobRef(value: unknown): value is BlobRef {
   if (value === null || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   const ref = v.ref;
@@ -92,7 +97,7 @@ export function parsePost(value: unknown): PostRecord | undefined {
 
   if (v.$type !== POST_COLLECTION) return undefined;
   if (typeof v.text !== "string" || v.text.length === 0) return undefined;
-  if (typeof v.context !== "string") return undefined;
+  if (typeof v.context !== "string" || v.context.length === 0) return undefined;
   if (typeof v.createdAt !== "string") return undefined;
 
   const parsed: PostRecord = {

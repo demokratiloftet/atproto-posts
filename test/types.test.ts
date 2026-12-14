@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  isBlobRef,
   parsePost,
   POST_COLLECTION,
   type PostRecord,
@@ -49,6 +50,38 @@ test("rejects records missing text", () => {
 
 test("rejects records with empty text", () => {
   assert.equal(parsePost({ ...validRecord, text: "" }), undefined);
+});
+
+test("rejects records with empty context", () => {
+  assert.equal(parsePost({ ...validRecord, context: "" }), undefined);
+});
+
+test("isBlobRef accepts a well-formed blob", () => {
+  assert.equal(
+    isBlobRef({
+      $type: "blob",
+      ref: { $link: "bafkreiexample" },
+      mimeType: "image/jpeg",
+      size: 1024,
+    }),
+    true,
+  );
+});
+
+test("isBlobRef rejects non-blob shapes", () => {
+  assert.equal(isBlobRef(null), false);
+  assert.equal(isBlobRef({ $type: "other" }), false);
+  assert.equal(isBlobRef({ $type: "blob", ref: null }), false);
+  assert.equal(isBlobRef({ $type: "blob", ref: { $link: 1 } }), false);
+  assert.equal(
+    isBlobRef({
+      $type: "blob",
+      ref: { $link: "x" },
+      mimeType: 1,
+      size: 1,
+    }),
+    false,
+  );
 });
 
 test("rejects records missing context", () => {
