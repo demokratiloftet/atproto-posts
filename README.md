@@ -6,11 +6,11 @@ Backing primitive for noticeboards, announcement feeds and author channels in ci
 
 ## Entry points
 
-| Import                 | Runs                | Contains                                                                                        |
-| ---------------------- | ------------------- | ----------------------------------------------------------------------------------------------- |
-| `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `resolveBlobUrl` |
-| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos` (multi-author merge), and `publishPost`                       |
-| `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                            |
+| Import                 | Runs                | Contains                                                                                                                         |
+| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `resolveBlobUrl`, `displayNameFor`, profile types |
+| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos`, `publishPost`, `resolveProfile`, `resolveProfiles`                                            |
+| `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                                                             |
 
 In the source these are `packages/posts/shared/`, `server/` and `client/`. Shared code must not import from `server/` or `client/`, and `server/` and `client/` must not import from each other. That keeps React out of the server and server-only code out of the browser.
 
@@ -90,6 +90,22 @@ const { posts, cursors, errors } = await listPostsFromRepos(client, {
 ```
 
 Each repo's PDS can fail independently — `listPostsFromRepos` reports failures in `errors` and still returns posts from the repos that succeeded. One missing author does not break the feed. The returned `cursors` map carries a page cursor only for repos that may have more records; pass it back to continue.
+
+## Author display names
+
+Posts carry only the author's DID. To show a human-readable name, resolve the profile record and fall back to a shortened DID when none exists:
+
+```ts
+import { resolveProfiles } from "atproto-posts/server";
+import { displayNameFor } from "atproto-posts";
+
+const { profiles } = await resolveProfiles(client, { repos: authorDids });
+
+const name = displayNameFor(profiles[post.author], post.author);
+// "Ingrid Lie"  — or "did:plc:abcd…mnop" when no profile exists.
+```
+
+`resolveProfile` and `resolveProfiles` read from `app.bsky.actor.profile/self` by default, so civic apps interoperate with Bluesky profiles out of the box. Override `collection` and `rkey` to read from a different profile shape. `RecordNotFound` is returned as `undefined` (profiles are optional per the lexicon) — other RPC errors propagate. In the batch version, failing repos land in `errors` while the rest return normally.
 
 ## Rendering images
 
