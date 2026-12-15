@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  filterByAudience,
-  POST_COLLECTION,
-  type Post,
-} from "../packages/posts/index.ts";
+import { filterByAudience, POST_COLLECTION, type Post } from "../index.ts";
 
 function post(title: string, audience?: string[]): Post {
   return {

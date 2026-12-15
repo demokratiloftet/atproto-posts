@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  POST_COLLECTION,
-  sortChronological,
-  type Post,
-} from "../packages/posts/index.ts";
+import { POST_COLLECTION, sortChronological, type Post } from "../index.ts";
 
 function post(id: string, createdAt: string): Post {
   return {
