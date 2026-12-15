@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveBlobUrl } from "../packages/posts/index.ts";
-import type { BlobRef } from "../packages/posts/index.ts";
+import { resolveBlobUrl } from "../index.ts";
+import type { BlobRef } from "../index.ts";
 
 const blob: BlobRef = {
   $type: "blob",

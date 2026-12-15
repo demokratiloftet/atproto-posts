@@ -5,7 +5,7 @@ import {
   parsePost,
   POST_COLLECTION,
   type PostRecord,
-} from "../packages/posts/index.ts";
+} from "../index.ts";
 
 const validRecord: PostRecord = {
   $type: POST_COLLECTION,

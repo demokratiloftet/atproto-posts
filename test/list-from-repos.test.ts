@@ -4,8 +4,8 @@ import {
   listPostsFromRepos,
   type AtprotoRpc,
   type ListRecordsResponse,
-} from "../packages/posts/server/index.ts";
-import { POST_COLLECTION } from "../packages/posts/index.ts";
+} from "../server/index.ts";
+import { POST_COLLECTION } from "../index.ts";
 
 type ListRecordsParams = {
   repo: string;

@@ -1,21 +1,48 @@
 {
-  "name": "atproto-posts-workspace",
+  "name": "atproto-posts",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24.16 <25",
     "pnpm": ">=11 <12"
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
+    }
+  },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks || true",
-    "build": "tsc -p packages/posts",
+    "prepare": "pnpm build",
+    "setup": "git config core.hooksPath .githooks && pnpm install",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "pretest": "pnpm run build",
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "check": "pnpm run format:check",
+    "check": "pnpm run format:check && pnpm run typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "24.19.1",

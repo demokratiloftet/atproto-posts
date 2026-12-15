@@ -6,13 +6,13 @@ import {
   PROFILE_COLLECTION,
   PROFILE_RKEY,
   type Profile,
-} from "../packages/posts/index.ts";
+} from "../index.ts";
 import {
   resolveProfile,
   resolveProfiles,
   type GetRecordResponse,
   type ResolveProfileClient,
-} from "../packages/posts/server/index.ts";
+} from "../server/index.ts";
 
 type Call = { nsid: string; params: Record<string, unknown> };
 
