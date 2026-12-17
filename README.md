@@ -9,7 +9,7 @@ Backing primitive for noticeboards, announcement feeds and author channels in ci
 | Import                 | Runs                | Contains                                                                                                                         |
 | ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `resolveBlobUrl`, `displayNameFor`, profile types |
-| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos`, `publishPost`, `resolveProfile`, `resolveProfiles`                                            |
+| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos`, `publishPost`, `deletePost`, `resolveProfile`, `resolveProfiles`                              |
 | `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                                                             |
 
 In the source these are `packages/posts/shared/`, `server/` and `client/`. Shared code must not import from `server/` or `client/`, and `server/` and `client/` must not import from each other. That keeps React out of the server and server-only code out of the browser.
@@ -74,6 +74,8 @@ const { uri, cid } = await publishPost(client, {
 ```
 
 `publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. It does not sign or manage sessions — the client is expected to carry the author's authentication. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
+
+To remove a post, `deletePost(client, { repo, rkey })` calls `com.atproto.repo.deleteRecord` on the post collection. It always targets the post collection — a crafted `rkey` cannot reach records of another type. Deleting a missing record succeeds on the PDS side, so repeat calls are safe.
 
 ## Reading from many repos
 

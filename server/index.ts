@@ -4,3 +4,4 @@ export * from "./list.ts";
 export * from "./list-from-repos.ts";
 export * from "./profile.ts";
 export * from "./publish.ts";
+export * from "./delete.ts";
