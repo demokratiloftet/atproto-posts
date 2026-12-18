@@ -1,40 +1,30 @@
 import { POST_COLLECTION } from "../shared/collection.ts";
 import type { BlobRef, PostRecord } from "../shared/types.ts";
+import type { Session } from "./session.ts";
 
 /**
- * The slice of an AT Protocol RPC client that `publishPost` needs. Any client
- * that exposes `com.atproto.repo.uploadBlob` and `com.atproto.repo.createRecord`
- * with these shapes works — including `atproto-client`. Kept structural so
- * this package has no runtime dependency on any specific client.
+ * The slice of an AT Protocol client that `publishPost` needs — matches
+ * `atproto-client`'s shape exactly. Pass an `AtprotoClient` instance
+ * directly; no adapter needed.
  *
- * The client is expected to add the author's authentication (DPoP, session)
- * itself; `publishPost` does not sign or manage sessions.
+ * Kept structural so this package has no runtime dependency on atproto-client
+ * and so custom test doubles are trivial to write.
+ *
+ * The caller passes `session` per call rather than the client being pre-bound
+ * to one account. That matches atproto-client's own API and keeps one client
+ * instance reusable across many users on the same PDS.
  */
 export type PublishPostClient = {
+  uploadBlob(
+    bytes: Uint8Array,
+    mimeType: string,
+    session: Session,
+  ): Promise<BlobRef>;
   rpc(
-    nsid: "com.atproto.repo.uploadBlob",
-    params: UploadBlobParams,
-  ): Promise<UploadBlobResponse>;
-  rpc(
-    nsid: "com.atproto.repo.createRecord",
-    params: CreateRecordParams,
+    method: "com.atproto.repo.createRecord",
+    data: Record<string, unknown>,
+    session: Session,
   ): Promise<CreateRecordResponse>;
-};
-
-export type UploadBlobParams = {
-  body: Uint8Array;
-  contentType: string;
-};
-
-export type UploadBlobResponse = {
-  blob: BlobRef;
-};
-
-export type CreateRecordParams = {
-  repo: string;
-  collection: string;
-  rkey?: string;
-  record: Record<string, unknown>;
 };
 
 export type CreateRecordResponse = {
@@ -56,8 +46,6 @@ export type PublishPostImage = {
 };
 
 export type PublishPostOptions = {
-  /** DID or handle of the repository the post is written to (the author). */
-  repo: string;
   /** Post body. Must be non-empty. */
   text: string;
   /** Scope the post belongs to (e.g. `"board"`, `"knowledge-base"`). Non-empty. */
@@ -89,22 +77,23 @@ export type PublishPostResult = {
 };
 
 /**
- * Publishes a post to the author's PDS repo.
+ * Publishes a post to the authenticated user's PDS repo. The post is always
+ * written to the user's own repo — `session.did` is the author.
  *
  * If an image is given, it is uploaded first and the returned blob reference
  * is attached to the record. The record is then written with
- * `com.atproto.repo.createRecord`. The caller's client is responsible for
- * authentication; `publishPost` does not manage sessions.
+ * `com.atproto.repo.createRecord`.
  *
- * Validation mirrors what `parsePost` would reject: `text` and `context` must
- * be non-empty. The PDS enforces the rest (max lengths, image mime types,
- * blob size) via the lexicon.
+ * Validation mirrors what `parsePost` would reject: `text` and `context`
+ * must be non-empty. The PDS enforces the rest (max lengths, image mime
+ * types, blob size) via the lexicon.
  *
- * @throws any error the RPC client throws — network failures, auth errors,
- *   or lexicon validation failures are propagated unchanged.
+ * @throws any error the RPC client throws — network failures, auth errors
+ *   or lexicon validation failures propagate unchanged.
  */
 export async function publishPost(
   client: PublishPostClient,
+  session: Session,
   options: PublishPostOptions,
 ): Promise<PublishPostResult> {
   if (options.text.length === 0) throw new Error("Post text cannot be empty.");
@@ -123,19 +112,24 @@ export async function publishPost(
   }
 
   if (options.image !== undefined) {
-    const { blob } = await client.rpc("com.atproto.repo.uploadBlob", {
-      body: options.image.bytes,
-      contentType: options.image.mimeType,
-    });
+    const blob = await client.uploadBlob(
+      options.image.bytes,
+      options.image.mimeType,
+      session,
+    );
     record.image = { blob, alt: options.image.alt };
   }
 
-  const { uri, cid } = await client.rpc("com.atproto.repo.createRecord", {
-    repo: options.repo,
-    collection: POST_COLLECTION,
-    ...(options.rkey === undefined ? {} : { rkey: options.rkey }),
-    record,
-  });
+  const { uri, cid } = await client.rpc(
+    "com.atproto.repo.createRecord",
+    {
+      repo: session.did,
+      collection: POST_COLLECTION,
+      ...(options.rkey === undefined ? {} : { rkey: options.rkey }),
+      record,
+    },
+    session,
+  );
 
   return { uri, cid };
 }

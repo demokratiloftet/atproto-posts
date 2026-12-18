@@ -60,8 +60,7 @@ The collection name `no.demokratiloftet.post.message` is a placeholder until the
 ```ts
 import { publishPost } from "atproto-posts/server";
 
-const { uri, cid } = await publishPost(client, {
-  repo: userDid,
+const { uri, cid } = await publishPost(client, session, {
   text: "Restitusjon starter før du dusjer…",
   context: "knowledge-base",
   audience: ["spiller", "trener"],
@@ -73,9 +72,11 @@ const { uri, cid } = await publishPost(client, {
 });
 ```
 
-`publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. It does not sign or manage sessions — the client is expected to carry the author's authentication. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
+`client` is an `atproto-client` instance (or anything with the same shape — the `PublishPostClient` / `DeletePostClient` types are structural). `session` carries the author's DID and auth; the post is written to `session.did` — cross-repo writes are not supported because the PDS would reject them anyway.
 
-To remove a post, `deletePost(client, { repo, rkey })` calls `com.atproto.repo.deleteRecord` on the post collection. It always targets the post collection — a crafted `rkey` cannot reach records of another type. Deleting a missing record succeeds on the PDS side, so repeat calls are safe.
+`publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
+
+To remove a post, `deletePost(client, session, { rkey })` calls `com.atproto.repo.deleteRecord` on the post collection. It always targets the post collection — a crafted `rkey` cannot reach records of another type. Deleting a missing record succeeds on the PDS side, so repeat calls are safe.
 
 ## Reading from many repos
 
