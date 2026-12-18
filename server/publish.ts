@@ -32,18 +32,35 @@ export type CreateRecordResponse = {
   cid: string;
 };
 
-/** Bytes and metadata for an image attachment. */
-export type PublishPostImage = {
-  /** Raw image bytes. */
-  bytes: Uint8Array;
-  /**
-   * Content type for the blob upload. The lexicon accepts `image/jpeg`,
-   * `image/png` and `image/webp`; other types are rejected by the PDS.
-   */
-  mimeType: string;
-  /** Alt text for accessibility. Required by the lexicon. */
-  alt: string;
-};
+/**
+ * Image attachment for a post. Two variants so the caller can pick the
+ * upload model that fits:
+ *
+ *   - `{ bytes, mimeType, alt }` — one-phase: publishPost uploads the blob
+ *     and writes the record atomically. Simplest when the user flow
+ *     commits both in one action.
+ *   - `{ blob, alt }` — two-phase: caller has already uploaded the blob
+ *     (e.g. for a preview-before-publish UX) and passes the resulting
+ *     BlobRef. publishPost skips the upload step and embeds as-is.
+ */
+export type PublishPostImage =
+  | {
+      /** Raw image bytes. */
+      bytes: Uint8Array;
+      /**
+       * Content type for the blob upload. The lexicon accepts `image/jpeg`,
+       * `image/png` and `image/webp`; other types are rejected by the PDS.
+       */
+      mimeType: string;
+      /** Alt text for accessibility. Required by the lexicon. */
+      alt: string;
+    }
+  | {
+      /** Previously uploaded blob reference (from a prior uploadBlob call). */
+      blob: BlobRef;
+      /** Alt text for accessibility. Required by the lexicon. */
+      alt: string;
+    };
 
 export type PublishPostOptions = {
   /** Post body. Must be non-empty. */
@@ -112,11 +129,14 @@ export async function publishPost(
   }
 
   if (options.image !== undefined) {
-    const blob = await client.uploadBlob(
-      options.image.bytes,
-      options.image.mimeType,
-      session,
-    );
+    const blob =
+      "blob" in options.image
+        ? options.image.blob
+        : await client.uploadBlob(
+            options.image.bytes,
+            options.image.mimeType,
+            session,
+          );
     record.image = { blob, alt: options.image.alt };
   }
 

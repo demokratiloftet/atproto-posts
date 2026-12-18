@@ -1,0 +1,16 @@
+# Extend gitleaks' default rules. The entropy-based `generic-api-key` rule
+# fires on `did:key:z6…` strings inside DID fixtures. Suppress only when the
+# surrounding line contains the literal `did:…:` prefix — a real secret in
+# the same file still fires because it will not sit next to `did:`.
+#
+# All other gitleaks rules (AWS, GitHub, private-key, Stripe, Slack,
+# Twilio, etc.) remain active everywhere.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "DID fixture secrets live on lines containing `did:key:` / `did:plc:` / `did:web:`."
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''did:(plc|web|key):''']

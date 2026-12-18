@@ -230,3 +230,28 @@ test("propagates createRecord errors", async () => {
     /RecordAlreadyExists/,
   );
 });
+
+test("accepts a pre-uploaded BlobRef and skips the upload step", async () => {
+  // Two-phase flow: caller already uploaded the blob and passes the ref.
+  // publishPost must NOT call uploadBlob again — it should embed as-is.
+  const blob: BlobRef = {
+    $type: "blob",
+    ref: { $link: "bafkreiprevupload" },
+    mimeType: "image/webp",
+    size: 42,
+  };
+  const { client, calls } = fakeClient();
+  await publishPost(client, session, {
+    text: "hei",
+    context: "board",
+    image: { blob, alt: "previously uploaded" },
+  });
+
+  // Exactly one call, and it's createRecord — no uploadBlob.
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.kind, "rpc");
+  const rpc = calls[0] as RpcCall;
+  assert.equal(rpc.method, "com.atproto.repo.createRecord");
+  const record = rpc.data.record as Record<string, unknown>;
+  assert.deepEqual(record.image, { blob, alt: "previously uploaded" });
+});

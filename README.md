@@ -6,11 +6,11 @@ Backing primitive for noticeboards, announcement feeds and author channels in ci
 
 ## Entry points
 
-| Import                 | Runs                | Contains                                                                                                                         |
-| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `resolveBlobUrl`, `displayNameFor`, profile types |
-| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos`, `publishPost`, `deletePost`, `resolveProfile`, `resolveProfiles`                              |
-| `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                                                             |
+| Import                 | Runs                | Contains                                                                                                                                                           |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `atproto-posts`        | anywhere            | Types, lexicon constant, `filterByAudience`, `sortChronological`, `parsePost`, `parsePostImage`, `parsePostUri`, `resolveBlobUrl`, `displayNameFor`, profile types |
+| `atproto-posts/server` | server              | `listPosts`, `listPostsFromRepos`, `publishPost`, `deletePost`, `resolveProfile`, `resolveProfiles`                                                                |
+| `atproto-posts/client` | browser, with React | `usePosts({ load })` — React hook with loading state                                                                                                               |
 
 In the source these are `packages/posts/shared/`, `server/` and `client/`. Shared code must not import from `server/` or `client/`, and `server/` and `client/` must not import from each other. That keeps React out of the server and server-only code out of the browser.
 
@@ -76,7 +76,20 @@ const { uri, cid } = await publishPost(client, session, {
 
 `publishPost` uploads the blob (if an image is given), then writes the record via `com.atproto.repo.createRecord`. Pass an optional `rkey` to control idempotency (the PDS rejects duplicates; a repeated publish with the same `rkey` propagates the error for the caller to handle).
 
+The `image` field also accepts a pre-uploaded `BlobRef` for apps that use a two-phase upload flow (preview before publish):
+
+```ts
+image: { blob, alt: "en illustrasjon" };  // blob is a BlobRef from a prior uploadBlob
+```
+
+When a `BlobRef` is given, `publishPost` skips the upload step and embeds the ref as-is.
+
 To remove a post, `deletePost(client, session, { rkey })` calls `com.atproto.repo.deleteRecord` on the post collection. It always targets the post collection — a crafted `rkey` cannot reach records of another type. Deleting a missing record succeeds on the PDS side, so repeat calls are safe.
+
+Two parse helpers in the root entry handle the HTTP-boundary validation apps used to write themselves:
+
+- `parsePostImage(raw)` — turns an untrusted `{ blob, alt }` value into a validated image attachment. Returns `undefined` for missing, `"invalid"` for malformed, or the parsed value.
+- `parsePostUri(raw)` — parses `at://<did>/<POST_COLLECTION>/<rkey>` into `{ did, rkey }`. Rejects URIs that target a different collection or use an unsupported DID method.
 
 ## Reading from many repos
 

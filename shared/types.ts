@@ -79,6 +79,73 @@ function isPostImage(value: unknown): value is PostImage {
   return isBlobRef(v.blob) && typeof v.alt === "string";
 }
 
+const MAX_ALT_LENGTH = 1000;
+
+/**
+ * Parse an untrusted image-attachment value (typically from an HTTP request
+ * body) into a `{ blob, alt }` pair ready to embed in a post record.
+ *
+ * Returns:
+ *   - `undefined` if no image was provided (field missing or null)
+ *   - `"invalid"` if the shape is malformed (bad blob, missing/oversized alt)
+ *   - `{ blob, alt }` if valid
+ *
+ * The three-state return lets callers distinguish "no attachment" from "bad
+ * attachment" without inspecting the input twice.
+ */
+export function parsePostImage(
+  value: unknown,
+): PostImage | undefined | "invalid" {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object") return "invalid";
+  const v = value as { blob?: unknown; alt?: unknown };
+  if (
+    typeof v.alt !== "string" ||
+    v.alt.length === 0 ||
+    v.alt.length > MAX_ALT_LENGTH
+  )
+    return "invalid";
+  if (!isBlobRef(v.blob)) return "invalid";
+  return { blob: v.blob, alt: v.alt };
+}
+
+/**
+ * Extract just the DID from any AT URI (`at://<did>/...` → `did`). Faster
+ * than `parsePostUri` when the collection and rkey are not needed — useful
+ * for normalising author identifiers from a listing that echoes back the
+ * handle instead of the DID.
+ *
+ * Accepts any DID method and returns `undefined` for anything that is not
+ * an AT URI pointing at a DID.
+ */
+export function didFromUri(uri: unknown): string | undefined {
+  if (typeof uri !== "string") return undefined;
+  const match = /^at:\/\/(did:[a-z]+:[A-Za-z0-9._%:-]+)(?:\/|$)/.exec(uri);
+  return match?.[1];
+}
+
+/**
+ * Parse a post AT URI (`at://<did>/<POST_COLLECTION>/<rkey>`) into its
+ * components. Returns `undefined` for anything that is not a well-formed
+ * post URI — including URIs that target a different collection, so a
+ * crafted URI cannot be used to address records of another type.
+ *
+ * Accepts any valid DID method (`did:<method>:<identifier>`) rather than
+ * hard-coding plc/web. Record-key alphabet matches AT Protocol's allowed
+ * set for TIDs and self-chosen keys.
+ */
+export function parsePostUri(
+  uri: unknown,
+): { did: string; rkey: string } | undefined {
+  if (typeof uri !== "string") return undefined;
+  const escaped = POST_COLLECTION.replace(/\./g, "\\.");
+  const match = new RegExp(
+    `^at://(did:[a-z]+:[A-Za-z0-9._%:-]+)/${escaped}/([A-Za-z0-9_.:-]+)$`,
+  ).exec(uri);
+  if (!match) return undefined;
+  return { did: match[1], rkey: match[2] };
+}
+
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
 }
